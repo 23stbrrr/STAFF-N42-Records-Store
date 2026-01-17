@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Staff - N42 Records Store</title>
+  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+  <style>
+    body {
+      background: url('VOTRE_IMAGE.jpg') no-repeat center center fixed;
+      background-size: cover;
+    }
+    .bg-blur {
+      background: rgba(255,255,255,0.85);
+      backdrop-filter: blur(6px);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex items-start justify-center p-6 text-gray-900">
+  <div class="w-full max-w-6xl">
+    <header class="flex items-center justify-between mb-6">
+      <h1 class="text-2xl font-bold">Espace Staff — N42 Records Store</h1>
+      <button id="logoutBtn" class="bg-red-600 text-white px-4 py-2 rounded">Déconnexion</button>
+    </header>
+    <nav class="bg-blur rounded shadow mb-4">
+      <ul class="flex space-x-2 p-2">
+        <li><button data-tab="orders" class="tabBtn px-3 py-2 rounded bg-gray-100">À préparer</button></li>
+        <li><button data-tab="history" class="tabBtn px-3 py-2 rounded">Historique</button></li>
+        <li><button data-tab="inventory" class="tabBtn px-3 py-2 rounded">Inventaire</button></li>
+        <li><button data-tab="messages" class="tabBtn px-3 py-2 rounded">Messages</button></li>
+        <li><button data-tab="settings" class="tabBtn px-3 py-2 rounded">Paramètres</button></li>
+      </ul>
+    </nav>
+    <section id="tabOrders" class="bg-blur p-4 rounded shadow mb-4">
+      <h2 class="text-lg font-semibold mb-2">Commandes à préparer</h2>
+      <div id="ordersList">Chargement...</div>
+      <!-- Popup détails commande -->
+      <div id="orderModal" class="fixed inset-0 bg-black bg-opacity-40 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-lg shadow-lg max-w-lg w-full p-6 relative">
+          <button id="closeModal" class="absolute top-2 right-2 text-gray-500 hover:text-red-600 text-2xl">&times;</button>
+          <h3 class="text-xl font-bold mb-2">Détails de la commande</h3>
+          <div id="modalContent" class="text-sm"></div>
+        </div>
+      </div>
+    </section>
+    <section id="tabHistory" class="hidden bg-blur p-4 rounded shadow mb-4">
+      <h2 class="text-lg font-semibold mb-2">Historique des commandes</h2>
+      <div id="historyList">Chargement...</div>
+    </section>
+    <section id="tabInventory" class="hidden bg-blur p-4 rounded shadow mb-4">
+      <h2 class="text-lg font-semibold mb-2">Inventaire</h2>
+      <div id="inventoryList">Chargement...</div>
+    </section>
+    <section id="tabMessages" class="hidden bg-blur p-4 rounded shadow mb-4">
+      <h2 class="text-lg font-semibold mb-2">Messages internes</h2>
+      <div id="messagesList">Aucun message.</div>
+    </section>
+    <section id="tabSettings" class="hidden bg-blur p-4 rounded shadow mb-4">
+      <h2 class="text-lg font-semibold mb-2">Paramètres</h2>
+      <div>À venir...</div>
+    </section>
+  </div>
+  <script>
+    // Auth check
+    if(!sessionStorage.getItem('adminAuth')){
+      window.location.href = 'admin_login.html';
+    }
+    document.getElementById('logoutBtn').onclick = function(){
+      sessionStorage.removeItem('adminAuth');
+      window.location.href = 'admin_login.html';
+    };
+    // Tabs
+    function setActiveTab(tab){
+      document.querySelectorAll('.tabBtn').forEach(b=>{
+        b.classList.remove('bg-gray-100');
+        if(b.dataset.tab===tab) b.classList.add('bg-gray-100');
+      });
+      document.getElementById('tabOrders').classList.toggle('hidden', tab!=='orders');
+      document.getElementById('tabHistory').classList.toggle('hidden', tab!=='history');
+      document.getElementById('tabInventory').classList.toggle('hidden', tab!=='inventory');
+      document.getElementById('tabMessages').classList.toggle('hidden', tab!=='messages');
+      document.getElementById('tabSettings').classList.toggle('hidden', tab!=='settings');
+    }
+    document.addEventListener('click', (e)=>{
+      const t = e.target.closest('.tabBtn');
+      if(t){ setActiveTab(t.dataset.tab); }
+    });
+    // Orders
+    function loadOrders(){ return JSON.parse(localStorage.getItem('orders')||'[]'); }
+    function renderOrders(){
+      const orders = loadOrders().filter(o=>o.status!=='PRÊT').reverse();
+      const container = document.getElementById('ordersList');
+      if(!orders.length){ container.innerHTML = '<p>Aucune commande à préparer.</p>'; return; }
+      container.innerHTML = '';
+      orders.forEach(o => {
+        function safe(val) { return (val!==undefined && val!==null && val!=='' ? val : '<span class="text-gray-400">Non renseigné</span>'); }
+        // Correction : affichage détaillé des articles avec quantité et artiste
+        const items = (o.items||[]).map(i=>`<div class="text-sm">${safe(i.qty||i.quantity)} × ${safe(i.title)}${i.artist ? ' — ' + safe(i.artist) : ''} (${safe(i.sku)})</div>`).join('');
+        const div = document.createElement('div');
+        div.className = 'border p-2 mb-2 rounded bg-white bg-opacity-90';
+        div.innerHTML = `
+          <div class="flex justify-between">
+            <div><strong>#${safe(o.order_id)}</strong> — ${safe(o.customer_name)} &lt;${safe(o.customer_email)}&gt;</div>
+            <div>${safe(o.status)||'NOUVEAU'}</div>
+          </div>
+          <div class="mt-2 text-sm text-gray-700"><strong>Adresse :</strong> ${safe(o.customer_address)}</div>
+          <div class="mt-1 text-sm text-gray-700"><strong>Téléphone :</strong> ${safe(o.customer_phone)}</div>
+          <div class="mt-1 text-sm text-gray-700"><strong>Date :</strong> ${safe(o.date)}</div>
+          <div class="mt-1 text-sm text-gray-700"><strong>Montant total :</strong> <span class="font-bold">${safe(o.total)} €</span></div>
+          <div class="mt-1 text-sm text-gray-700"><strong>IBAN :</strong> ${safe(o.iban)}</div>
+          <div class="mt-1 text-sm text-gray-700"><strong>Référence paiement :</strong> ${safe(o.payment_ref)}</div>
+          <div class="mt-1 text-sm text-gray-700"><strong>Articles :</strong> ${items}</div>
+          <div class="mt-2 flex gap-2">
+            <button class="detailsBtn bg-blue-600 text-white px-2 py-1 rounded" data-id="${o.order_id}">Détails</button>
+            <button class="markReady bg-green-600 text-white px-2 py-1 rounded" data-id="${o.order_id}">Marquer PRÊT</button>
+          </div>
+        `;
+        div.querySelector('.markReady').addEventListener('click', function(){
+          changeOrderStatus(o.order_id, 'PRÊT');
+        });
+        div.querySelector('.detailsBtn').addEventListener('click', function(){
+          showOrderModal(o);
+        });
+        container.appendChild(div);
+      });
+    }
+        // Popup détails commande
+        function showOrderModal(order){
+          const modal = document.getElementById('orderModal');
+          const content = document.getElementById('modalContent');
+          content.innerHTML = `
+            <div class="mb-2"><strong>Commande #${order.order_id}</strong></div>
+            <div class="mb-2"><strong>Client :</strong> ${order.customer_name||''} &lt;${order.customer_email||''}&gt;</div>
+            <div class="mb-2"><strong>Adresse :</strong> ${order.customer_address||''}</div>
+            <div class="mb-2"><strong>Téléphone :</strong> ${order.customer_phone||''}</div>
+            <div class="mb-2"><strong>Date :</strong> ${order.date||''}</div>
+            <div class="mb-2"><strong>Montant total :</strong> <span class="font-bold">${order.total||''} $</span></div>
+            <div class="mb-2"><strong>IBAN :</strong> ${order.iban||''}</div>
+            <div class="mb-2"><strong>Référence paiement :</strong> ${order.payment_ref||''}</div>
+            <div class="mb-2"><strong>Articles :</strong><ul class="list-disc ml-6">${(order.items||[]).map(i=>`<li>${i.qty} × ${i.title} (${i.sku||''})</li>`).join('')}</ul></div>
+          `;
+          modal.classList.remove('hidden');
+        }
+        document.getElementById('closeModal').onclick = function(){ document.getElementById('orderModal').classList.add('hidden'); };
+    function changeOrderStatus(id, status){
+      const orders = loadOrders();
+      const idx = orders.findIndex(o=>o.order_id==id);
+      if(idx===-1) return;
+      orders[idx].status = status;
+      localStorage.setItem('orders', JSON.stringify(orders));
+      setTimeout(()=>{ renderOrders(); renderHistory(); }, 0); // force le refresh après DOM update
+    }
+    // History
+    function renderHistory(){
+      const orders = loadOrders().filter(o=>o.status==='PRÊT').reverse();
+      const container = document.getElementById('historyList');
+      if(!orders.length){ container.innerHTML = '<p>Aucune commande terminée.</p>'; return; }
+      container.innerHTML = orders.map(o=>{
+        const items = (o.items||[]).map(i=>`<div class=\"text-sm\">${i.qty} × ${i.title} (${i.sku||''})</div>`).join('');
+        return `<div class=\"border p-2 mb-2 rounded\"><div class=\"flex justify-between\"><div><strong>#${o.order_id}</strong> — ${o.customer_name||o.customer_email||''}</div><div>${o.status||'PRÊT'}</div></div><div class=\"mt-2 text-sm text-gray-700\">${items}</div></div>`;
+      }).join('');
+    }
+    // Inventory
+    function loadInventory(){ return JSON.parse(localStorage.getItem('inventory')||'{}'); }
+    function renderInventory(){
+      const inv = loadInventory();
+      const keys = Object.keys(inv);
+      const container = document.getElementById('inventoryList');
+      if(!keys.length){ container.innerHTML = '<p>Aucun produit en inventaire.</p>'; return; }
+      container.innerHTML = '<table class="w-full text-sm"><thead><tr class="text-left"><th>SKU</th><th>Nom</th><th>Qté</th></tr></thead><tbody>'+
+        keys.map(k=>`<tr><td class=\"py-1\">${k}</td><td>${inv[k].name}</td><td>${inv[k].qty}</td></tr>`).join('')+
+        '</tbody></table>';
+    }
+    // Suppression manuelle d'une commande par référence de paiement
+    function deleteOrderByPaymentRef(ref) {
+      let orders = loadOrders();
+      const before = orders.length;
+      orders = orders.filter(o => o.payment_ref !== ref);
+      if (orders.length < before) {
+        localStorage.setItem('orders', JSON.stringify(orders));
+        renderOrders();
+        renderHistory();
+        alert('Commande supprimée (réf : ' + ref + ')');
+      }
+    }
+
+    // Appel direct pour CMD-1768103127970
+    deleteOrderByPaymentRef('CMD-1768103127970');
+
+    // Init
+    renderOrders();
+    renderHistory();
+    renderInventory();
+    setActiveTab('orders');
+  </script>
+</body>
+</html>

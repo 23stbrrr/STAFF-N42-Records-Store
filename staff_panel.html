@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel Staff - N°42 Records Store</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { font-family: 'Poppins', sans-serif; }
+        body { background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); }
+        .status-pending { background-color: #fef3c7; color: #92400e; }
+        .status-preparing { background-color: #dbeafe; color: #0c4a6e; }
+        .status-ready { background-color: #dcfce7; color: #166534; }
+        .status-delivered { background-color: #f3e8ff; color: #6b21a8; }
+        .order-card { transition: all 0.3s ease; }
+        .order-card:hover { transform: translateY(-2px); }
+        .tab-btn { transition: all 0.3s ease; }
+        .tab-btn.active { background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%); border-bottom: 3px solid #fbbf24; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+    </style>
+</head>
+<body class="min-h-screen py-8">
+    <!-- Header -->
+    <div class="mb-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between mb-6">
+                <div>
+                    <h1 class="text-4xl font-bold text-white mb-2 flex items-center gap-3">
+                        <img src="https://i.imgur.com/0QvjESl.png" alt="N°42 Records Logo" class="w-12 h-12 object-contain">
+                        Panel Staff - N°42 Records
+                    </h1>
+                    <p class="text-gray-400">Gestion complète du magasin</p>
+                </div>
+                <div class="flex items-center gap-4">
+                    <div class="text-right">
+                        <p class="text-gray-300 text-sm">Connecté en tant que</p>
+                        <p class="text-lg font-semibold text-indigo-400" id="user-badge">---</p>
+                        <p id="user-role" class="text-sm font-semibold text-gray-400">👤 Staff</p>
+                    </div>
+                    <button onclick="logout()" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg font-semibold transition-all">
+                        🚪 Déconnexion
+                    </button>
+                </div>
+            </div>
+
+            <!-- Tab Navigation -->
+            <div class="flex gap-2 bg-slate-800 rounded-lg p-2 border border-slate-700 overflow-x-auto">
+                <button onclick="switchTab('commandes')" class="tab-btn active flex items-center gap-2 px-6 py-3 rounded font-semibold text-white whitespace-nowrap hover:bg-slate-700">
+                    📦 Commandes
+                </button>
+                <button id="btn-archivage" onclick="switchTab('archivage')" class="tab-btn flex items-center gap-2 px-6 py-3 rounded font-semibold text-gray-300 whitespace-nowrap hover:bg-slate-700">
+                    📂 Archivage
+                </button>
+                <button onclick="switchTab('horaires')" class="tab-btn flex items-center gap-2 px-6 py-3 rounded font-semibold text-gray-300 whitespace-nowrap hover:bg-slate-700">
+                    🕐 Horaires
+                </button>
+                <button onclick="switchTab('equipe')" class="tab-btn flex items-center gap-2 px-6 py-3 rounded font-semibold text-gray-300 whitespace-nowrap hover:bg-slate-700">
+                    👥 Équipe
+                </button>
+                <button onclick="switchTab('fiches')" class="tab-btn flex items-center gap-2 px-6 py-3 rounded font-semibold text-gray-300 whitespace-nowrap hover:bg-slate-700">
+                    📄 Fiches de Paie
+                </button>
+                <button id="btn-statistiques" onclick="switchTab('statistiques')" class="tab-btn flex items-center gap-2 px-6 py-3 rounded font-semibold text-gray-300 whitespace-nowrap hover:bg-slate-700">
+                    📊 Statistiques
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tab Contents -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <!-- Onglet Commandes -->
+        <div id="commandes" class="tab-content active">
+            <div class="mb-6">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <h2 class="text-2xl font-bold text-white">Commandes à préparer</h2>
+                        <p class="text-gray-400 text-sm">Gérez les commandes en attente</p>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-3xl font-bold text-indigo-400" id="order-count">0</div>
+                        <p class="text-gray-400 text-sm">commandes</p>
+                    </div>
+                </div>
+            </div>
+            <div id="orders-section" class="grid gap-6">
+                <div id="empty-state" class="text-center py-16">
+                    <div class="text-6xl mb-4">📭</div>
+                    <p class="text-gray-400 text-lg">Aucune commande à afficher</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Onglet Archivage -->
+        <div id="archivage" class="tab-content">
+            <div class="mb-6">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <h2 class="text-2xl font-bold text-white">Historique des commandes</h2>
+                        <p class="text-gray-400 text-sm">Commandes archivées et finalisées</p>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-3xl font-bold text-green-400" id="archived-count">0</div>
+                        <p class="text-gray-400 text-sm">commandes archivées</p>
+                    </div>
+                </div>
+            </div>
+            <div id="archived-section" class="grid gap-6">
+                <div id="empty-archived-state" class="text-center py-16">
+                    <div class="text-6xl mb-4">📂</div>
+                    <p class="text-gray-400 text-lg">Aucune commande archivée</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Onglet Horaires -->
+        <div id="horaires" class="tab-content">
+            <div class="bg-slate-800 rounded-lg border border-slate-700 p-8">
+                <h2 class="text-2xl font-bold text-white mb-6">Horaires du magasin</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="bg-slate-700 rounded-lg p-6 border border-slate-600">
+                        <h3 class="text-lg font-semibold text-white mb-4">Semaine</h3>
+                        <div class="space-y-2 text-gray-300">
+                            <p><span class="font-semibold">Lundi:</span> 22h00 - 23h00</p>
+                            <p><span class="font-semibold">Mardi:</span> 22h00 - 23h00</p>
+                            <p><span class="font-semibold">Mercredi:</span> 22h00 - 23h00</p>
+                            <p><span class="font-semibold">Jeudi:</span> Fermé</p>
+                            <p><span class="font-semibold">Vendredi:</span> 22h00 - 23h00</p>
+                        </div>
+                    </div>
+                    <div class="bg-slate-700 rounded-lg p-6 border border-slate-600">
+                        <h3 class="text-lg font-semibold text-white mb-4">Week-end</h3>
+                        <div class="space-y-2 text-gray-300">
+                            <p><span class="font-semibold">Samedi:</span> 22h00 - 00h00</p>
+                            <p><span class="font-semibold">Dimanche:</span> Fermé</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Onglet Équipe -->
+        <div id="equipe" class="tab-content">
+            <div class="bg-slate-800 rounded-lg border border-slate-700 p-8">
+                <h2 class="text-2xl font-bold text-white mb-6">Membres de l'équipe</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <div class="bg-slate-700 rounded-lg p-6 border border-slate-600 hover:border-indigo-500 transition-all">
+                        <div class="flex items-center gap-3 mb-3">
+                            <div class="w-10 h-10 bg-gradient-to-br from-indigo-500 to-purple-500 rounded-full"></div>
+                            <div>
+                                <h3 class="text-white font-semibold">Manager</h3>
+                                <p class="text-gray-400 text-sm">Responsable magasin</p>
+                            </div>
+                        </div>
+                        <p class="text-gray-300 text-sm">📧 manager@n42records.fr</p>
+                    </div>
+                </div>
+                <button onclick="addTeamMember()" class="mt-6 bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white px-6 py-2 rounded-lg font-semibold transition-all">
+                    ➕ Ajouter un membre
+                </button>
+            </div>
+        </div>
+
+        <!-- Onglet Fiches de Paie -->
+        <div id="fiches" class="tab-content">
+            <div class="bg-slate-800 rounded-lg border border-slate-700 p-8">
+                <h2 class="text-2xl font-bold text-white mb-6">Fiches de paie</h2>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-gray-300 border-collapse">
+                        <thead>
+                            <tr class="border-b border-slate-600">
+                                <th class="px-4 py-3 text-left font-semibold text-white">Employé</th>
+                                <th class="px-4 py-3 text-left font-semibold text-white">Mois</th>
+                                <th class="px-4 py-3 text-left font-semibold text-white">Salaire brut</th>
+                                <th class="px-4 py-3 text-left font-semibold text-white">Cotisations</th>
+                                <th class="px-4 py-3 text-left font-semibold text-white">Net à payer</th>
+                                <th class="px-4 py-3 text-left font-semibold text-white">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="fiches-table">
+                            <tr class="border-b border-slate-700 hover:bg-slate-700">
+                                <td class="px-4 py-3">Manager</td>
+                                <td class="px-4 py-3">Janvier 2026</td>
+                                <td class="px-4 py-3 text-indigo-400">2 500,00 $</td>
+                                <td class="px-4 py-3 text-gray-400">625,00 $</td>
+                                <td class="px-4 py-3 font-bold text-white">1 875,00 $</td>
+                                <td class="px-4 py-3">
+                                    <button onclick="downloadPayroll('Manager', 'Janvier 2026', '2500', '625', '1875')" class="text-indigo-400 hover:text-indigo-300 font-semibold">⬇️ Télécharger</button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Onglet Statistiques -->
+        <div id="statistiques" class="tab-content">
+            <div class="bg-slate-800 rounded-lg border border-slate-700 p-8">
+                <h2 class="text-2xl font-bold text-white mb-6">Statistiques de vente</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                    <div class="bg-gradient-to-br from-indigo-600 to-indigo-700 rounded-lg p-6 border border-indigo-500">
+                        <p class="text-indigo-200 text-sm font-semibold mb-2">Commandes ce mois</p>
+                        <p class="text-3xl font-bold text-white" id="stats-month-orders">0</p>
+                    </div>
+                    <div class="bg-gradient-to-br from-green-600 to-green-700 rounded-lg p-6 border border-green-500">
+                        <p class="text-green-200 text-sm font-semibold mb-2">Chiffre d'affaires</p>
+                        <p class="text-3xl font-bold text-white">0 $</p>
+                    </div>
+                    <div class="bg-gradient-to-br from-purple-600 to-purple-700 rounded-lg p-6 border border-purple-500">
+                        <p class="text-purple-200 text-sm font-semibold mb-2">Commandes livrées</p>
+                        <p class="text-3xl font-bold text-white">0</p>
+                    </div>
+                    <div class="bg-gradient-to-br from-orange-600 to-orange-700 rounded-lg p-6 border border-orange-500">
+                        <p class="text-orange-200 text-sm font-semibold mb-2">En attente de préparation</p>
+                        <p class="text-3xl font-bold text-white" id="stats-pending">0</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+        // Vérification de l'authentification
+        window.addEventListener('load', function() {
+            const auth = sessionStorage.getItem('adminAuth');
+            if (!auth) {
+                window.location.href = 'admin_login.html';
+                return;
+            }
+            
+            try {
+                const authData = JSON.parse(auth);
+                const userBadge = authData.user;
+                const isCEO = userBadge === 'Stanley Barkley';
+                
+                // Stocker le rôle dans sessionStorage
+                sessionStorage.setItem('userRole', isCEO ? 'CEO' : 'STAFF');
+                
+                // Afficher le badge et le rôle
+                document.getElementById('user-badge').textContent = userBadge;
+                document.getElementById('user-role').textContent = isCEO ? 'Manager' : '👤 Staff';
+                document.getElementById('user-role').className = isCEO 
+                    ? 'text-sm font-semibold text-yellow-400' 
+                    : 'text-sm font-semibold text-gray-400';
+                
+                // Contrôler l'accès à l'onglet Archivage
+                const archivageBtn = document.getElementById('btn-archivage');
+                const archivageTab = document.getElementById('archivage');
+                const statistiquesBtn = document.getElementById('btn-statistiques');
+                const statistiquesTab = document.getElementById('statistiques');
+                
+                if (!isCEO) {
+                    // Masquer le bouton pour les non-CEOs
+                    if (archivageBtn) archivageBtn.style.display = 'none';
+                    if (statistiquesBtn) statistiquesBtn.style.display = 'none';
+                    // Masquer le contenu
+                    if (archivageTab) archivageTab.style.display = 'none';
+                    if (statistiquesTab) statistiquesTab.style.display = 'none';
+                }
+                
+                // Si CEO, afficher un badge spécial
+                if (isCEO) {
+                    const header = document.querySelector('h1');
+                    if (header) {
+                        header.textContent = 'Panel Administrateur - N°42 Records';
+                    }
+                }
+            } catch (e) {
+                window.location.href = 'admin_login.html';
+            }
+        });
+
+        function logout() {
+            sessionStorage.removeItem('adminAuth');
+            sessionStorage.removeItem('userRole');
+            window.location.href = 'admin_login.html';
+        }
+
+        // Gestion des onglets
+        function switchTab(tabName) {
+            // Protéger l'accès à l'archivage et aux statistiques
+            if (tabName === 'archivage' || tabName === 'statistiques') {
+                const userRole = sessionStorage.getItem('userRole');
+                if (userRole !== 'CEO') {
+                    alert('⛔ Accès refusé. Seul le CEO peut accéder à cette section.');
+                    return;
+                }
+            }
+
+            // Masquer tous les onglets
+            const tabs = document.querySelectorAll('.tab-content');
+            tabs.forEach(tab => tab.classList.remove('active'));
+            
+            // Désactiver tous les boutons
+            const buttons = document.querySelectorAll('.tab-btn');
+            buttons.forEach(btn => btn.classList.remove('active', 'bg-gradient-to-r', 'from-indigo-600', 'to-purple-600', 'text-white'));
+            buttons.forEach(btn => btn.classList.add('text-gray-300', 'hover:bg-slate-700'));
+            
+            // Afficher l'onglet actif
+            document.getElementById(tabName).classList.add('active');
+            
+            // Activer le bouton correspondant
+            event.target.classList.add('active', 'bg-gradient-to-r', 'from-indigo-600', 'to-purple-600', 'text-white');
+            event.target.classList.remove('text-gray-300');
+            
+            // Charger les données si nécessaire
+            if (tabName === 'commandes') {
+                loadOrders();
+            } else if (tabName === 'archivage') {
+                loadArchivedOrders();
+            } else if (tabName === 'statistiques') {
+                loadStatistics();
+            }
+        }
+
+        function addTeamMember() {
+            alert('Fonctionnalité à développer');
+        }
+
+        function downloadPayroll(employee, month, salaireBrut, cotisations, netAPayer) {
+            // Créer le contenu du fichier CSV
+            const csvContent = `FICHE DE PAIE - N°42 Records Store\n\n` +
+                `Employé: ${employee}\n` +
+                `Période: ${month}\n` +
+                `Date de génération: ${new Date().toLocaleDateString('fr-FR')}\n\n` +
+                `SALAIRE\n` +
+                `Salaire brut: ${salaireBrut}$\n` +
+                `Cotisations: ${cotisations}$\n\n` +
+                `TOTAL NET À PAYER: ${netAPayer}$\n\n` +
+                `---\n` +
+                `Généré automatiquement le ${new Date().toLocaleString('fr-FR')}`;
+            
+            // Créer un blob et télécharger
+            const element = document.createElement('a');
+            element.setAttribute('href', 'data:text/plain;charset=utf-8,' + encodeURIComponent(csvContent));
+            element.setAttribute('download', `Fiche_Paie_${employee}_${month.replace(' ', '_')}.txt`);
+            element.style.display = 'none';
+            document.body.appendChild(element);
+            element.click();
+            document.body.removeChild(element);
+            
+            alert('✅ Fiche de paie téléchargée avec succès !');
+        }
+
+        function loadStatistics() {
+            const orders = JSON.parse(localStorage.getItem('orders') || '[]');
+            const archived = JSON.parse(localStorage.getItem('archived_orders') || '[]');
+            
+            document.getElementById('stats-month-orders').textContent = orders.length + archived.length;
+            document.getElementById('stats-pending').textContent = orders.length;
+        }
+
+        function loadArchivedOrders() {
+            const archived = JSON.parse(localStorage.getItem('archived_orders') || '[]');
+            // Inverser l'ordre pour afficher les plus récentes en premier
+            archived.reverse();
+            const container = document.getElementById('archived-section');
+            const archivedCount = document.getElementById('archived-count');
+            
+            if (archived.length === 0) {
+                container.innerHTML = '<div id="empty-archived-state" class="text-center py-16"><div class="text-6xl mb-4">📂</div><p class="text-gray-400 text-lg">Aucune commande archivée</p></div>';
+                archivedCount.textContent = '0';
+                return;
+            }
+
+            archivedCount.textContent = archived.length;
+            const emptyState = document.getElementById('empty-archived-state');
+            if (emptyState) emptyState.remove();
+
+            container.innerHTML = archived.map((order, index) => `
+                <div class="order-card bg-slate-800 rounded-lg border border-slate-700 overflow-hidden hover:border-green-500 shadow-lg opacity-90">
+                    <!-- Header -->
+                    <div class="bg-gradient-to-r from-green-600 to-emerald-600 px-6 py-4 flex justify-between items-center">
+                        <div>
+                            <h3 class="text-white font-bold text-lg">Commande #${index + 1}</h3>
+                            <p class="text-green-200 text-sm">📅 ${formatDate(order.date)}</p>
+                        </div>
+                        <span class="bg-green-700 text-green-100 px-3 py-1 rounded-full text-sm font-semibold">✅ Archivée</span>
+                    </div>
+
+                    <!-- Content -->
+                    <div class="p-6 space-y-6">
+                        <!-- Client Info -->
+                        <div class="bg-slate-700 rounded-lg p-4 border border-slate-600">
+                            <p class="text-gray-300 text-sm mb-2 font-semibold">👤 Informations Client</p>
+                            <div class="space-y-2">
+                                <div>
+                                    <p class="text-white font-semibold text-lg">${order.customer_name || 'Nom non disponible'}</p>
+                                    <p class="text-gray-400 text-sm">📧 ${order.customer_email || 'Email non disponible'}</p>
+                                    <p class="text-gray-400 text-sm">📞 ${order.customer_phone || 'Téléphone non disponible'}</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Shipping Address & Method -->
+                        ${order.delivery_method && order.delivery_method.toLowerCase() === 'pickup' ? 
+                            `<div class="bg-gradient-to-r from-orange-600 to-amber-600 rounded-lg p-4 border border-orange-500">
+                                <p class="text-white text-sm mb-2 font-semibold flex items-center gap-2">🏪 ENLÈVEMENT EN MAGASIN</p>
+                                <div class="space-y-1 text-orange-100 text-sm">
+                                    <p><strong>N°42 Records Store</strong></p>
+                                    <p class="text-orange-200">Prévoir de venir chercher la commande</p>
+                                    <p class="text-orange-200">Horaires : à confirmer auprès du client</p>
+                                </div>
+                            </div>`
+                            : `<div class="bg-slate-700 rounded-lg p-4 border border-slate-600">
+                                <p class="text-gray-300 text-sm mb-2 font-semibold flex items-center gap-2">🚚 Adresse de Livraison</p>
+                                <div class="space-y-1 text-gray-400 text-sm">
+                                    <p class="text-white font-semibold">${order.address?.street || order.customer_address || 'Adresse non disponible'}</p>
+                                    <p>${order.address?.zipcode || ''} ${order.address?.city || ''}</p>
+                                    <p>${order.address?.country || 'France'}</p>
+                                </div>
+                            </div>`
+                        }
+
+                        <!-- Items -->
+                        <div>
+                            <h4 class="text-white font-semibold mb-3 flex items-center">🛍️ Articles commandés</h4>
+                            <div class="space-y-2">
+                                ${(order.items || []).map(item => `
+                                    <div class="flex justify-between items-center bg-slate-700 rounded p-3 border border-slate-600">
+                                        <div class="flex-1">
+                                            <span class="text-gray-300 block">${item.title}</span>
+                                            ${item.price ? `<span class="text-gray-500 text-xs">${item.price} $ l'unité</span>` : ''}
+                                        </div>
+                                        <span class="bg-green-600 text-white px-3 py-1 rounded-full text-sm font-semibold">x${item.quantity || 1}</span>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+
+                        <!-- Details -->
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="bg-slate-700 rounded-lg p-4 border border-slate-600">
+                                <p class="text-gray-300 text-sm mb-1 font-semibold">📦 Mode de Livraison</p>
+                                <p class="text-white font-semibold text-sm">${order.delivery_method === 'pickup' ? '🏪 Enlèvement' : '🚚 Livraison'}</p>
+                            </div>
+                            <div class="bg-slate-700 rounded-lg p-4 border border-slate-600">
+                                <p class="text-gray-300 text-sm mb-1 font-semibold">🔖 Référence</p>
+                                <p class="text-white font-semibold text-sm">${order.order_id || order.payment_ref || 'Non spécifié'}</p>
+                            </div>
+                        </div>
+
+                        ${order.archived_date ? `<div class="bg-slate-700 rounded-lg p-4 border border-slate-600">
+                            <p class="text-gray-300 text-sm mb-1 font-semibold">📅 Date d'archivage</p>
+                            <p class="text-white font-semibold text-sm">${formatDate(order.archived_date)}</p>
+                        </div>` : ''}
+
+                        <!-- Total -->
+                        <div class="flex justify-between items-center pt-4 border-t border-slate-600">
+                            <span class="text-gray-300 font-semibold">Montant total</span>
+                            <span class="text-2xl font-bold text-green-400">${order.total || '0'} $</span>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function getStatusBadge(status) {
+            const statusMap = {
+                'en attente': { class: 'status-pending', icon: '⏳', text: 'En attente' },
+                'en préparation': { class: 'status-preparing', icon: '⚙️', text: 'En préparation' },
+                'prête': { class: 'status-ready', icon: '✅', text: 'Prête' },
+                'livrée': { class: 'status-delivered', icon: '📦', text: 'Livrée' }
+            };
+            const statusObj = statusMap[status] || { class: 'status-pending', icon: '⏳', text: status };
+            return `<span class="${statusObj.class} px-3 py-1 rounded-full text-sm font-semibold">${statusObj.icon} ${statusObj.text}</span>`;
+        }
+
+        function formatDate(dateStr) {
+            if (!dateStr) return '';
+            
+            // Vérifier si c'est déjà au format français (ex: "12 janvier 2026 14:30:00")
+            if (dateStr.includes('janvier') || dateStr.includes('février') || dateStr.includes('mars') ||
+                dateStr.includes('avril') || dateStr.includes('mai') || dateStr.includes('juin') ||
+                dateStr.includes('juillet') || dateStr.includes('août') || dateStr.includes('septembre') ||
+                dateStr.includes('octobre') || dateStr.includes('novembre') || dateStr.includes('décembre')) {
+                return dateStr; // Retourner tel quel si c'est déjà en français
+            }
+            
+            // Sinon parser comme ISO ou date standard
+            const date = new Date(dateStr);
+            if (isNaN(date.getTime())) return dateStr; // Si la date est invalide, retourner la chaîne originale
+            
+            return date.toLocaleDateString('fr-FR', { 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+
+        function markAsReady(index) {
+            const orders = JSON.parse(localStorage.getItem('orders') || '[]');
+            const order = orders[index];
+            
+            if (!order) return;
+
+            // Ajouter à l'archive
+            let archived = JSON.parse(localStorage.getItem('archived_orders') || '[]');
+            order.status = 'prête';
+            order.archived_date = new Date().toISOString();
+            archived.push(order);
+            localStorage.setItem('archived_orders', JSON.stringify(archived));
+
+            // Supprimer de la liste active
+            orders.splice(index, 1);
+            localStorage.setItem('orders', JSON.stringify(orders));
+
+            // Recharger l'affichage
+            loadOrders();
+        }
+
+        function loadOrders() {
+            const orders = JSON.parse(localStorage.getItem('orders') || '[]');
+            const container = document.getElementById('orders-section');
+            const orderCount = document.getElementById('order-count');
+            
+            if (orders.length === 0) {
+                container.innerHTML = '<div id="empty-state" class="text-center py-16"><div class="text-6xl mb-4">📭</div><p class="text-gray-400 text-lg">Aucune commande à afficher</p></div>';
+                orderCount.textContent = '0';
+                return;
+            }
+
+            orderCount.textContent = orders.length;
+            const emptyState = document.getElementById('empty-state');
+            if (emptyState) emptyState.remove();
+
+            container.innerHTML = orders.map((order, index) => `
+                <div class="order-card bg-slate-800 rounded-lg border border-slate-700 overflow-hidden hover:border-indigo-500 shadow-lg">
+                    <!-- Header -->
+                    <div class="bg-gradient-to-r from-indigo-600 to-purple-600 px-6 py-4 flex justify-between items-center">
+                        <div>
+                            <h3 class="text-white font-bold text-lg">Commande #${index + 1}</h3>
+                            <p class="text-indigo-200 text-sm">📅 ${formatDate(order.date)}</p>
+                        </div>
+                        ${getStatusBadge(order.status)}
+                    </div>
+
+                    <!-- Content -->
+                    <div class="p-6 space-y-6">
+                        <!-- Client Info -->
+                        <div class="bg-slate-700 rounded-lg p-4 border border-slate-600">
+                            <p class="text-gray-300 text-sm mb-2 font-semibold">👤 Informations Client</p>
+                            <div class="space-y-2">
+                                <div>
+                                    <p class="text-white font-semibold text-lg">${order.customer_name || 'Nom non disponible'}</p>
+                                    <p class="text-gray-400 text-sm">📧 ${order.customer_email || 'Email non disponible'}</p>
+                                    <p class="text-gray-400 text-sm">📞 ${order.customer_phone || 'Téléphone non disponible'}</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Shipping Address & Method -->
+                        ${order.delivery_method && order.delivery_method.toLowerCase() === 'pickup' ? 
+                            `<div class="bg-gradient-to-r from-orange-600 to-amber-600 rounded-lg p-4 border border-orange-500">
+                                <p class="text-white text-sm mb-2 font-semibold flex items-center gap-2">🏪 ENLÈVEMENT EN MAGASIN</p>
+                                <div class="space-y-1 text-orange-100 text-sm">
+                                    <p><strong>N°42 Records Store</strong></p>
+                                    <p class="text-orange-200">Prévoir de venir chercher la commande</p>
+                                    <p class="text-orange-200">Horaires : à confirmer auprès du client</p>
+                                </div>
+                            </div>`
+                            : `<div class="bg-slate-700 rounded-lg p-4 border border-slate-600">
+                                <p class="text-gray-300 text-sm mb-2 font-semibold flex items-center gap-2">🚚 Adresse de Livraison</p>
+                                <div class="space-y-1 text-gray-400 text-sm">
+                                    <p class="text-white font-semibold">${order.address?.street || order.customer_address || 'Adresse non disponible'}</p>
+                                    <p>${order.address?.zipcode || ''} ${order.address?.city || ''}</p>
+                                    <p>${order.address?.country || 'France'}</p>
+                                </div>
+                            </div>`
+                        }
+
+                        <!-- Items -->
+                        <div>
+                            <h4 class="text-white font-semibold mb-3 flex items-center">🛍️ Articles commandés</h4>
+                            <div class="space-y-2">
+                                ${(order.items || []).map(item => `
+                                    <div class="flex justify-between items-center bg-slate-700 rounded p-3 border border-slate-600">
+                                        <div class="flex-1">
+                                            <span class="text-gray-300 block">${item.title}</span>
+                                            ${item.price ? `<span class="text-gray-500 text-xs">${item.price} $ l'unité</span>` : ''}
+                                        </div>
+                                        <span class="bg-indigo-600 text-white px-3 py-1 rounded-full text-sm font-semibold">x${item.quantity || 1}</span>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+
+                        <!-- Shipping & Payment Details -->
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="bg-slate-700 rounded-lg p-4 border border-slate-600">
+                                <p class="text-gray-300 text-sm mb-1 font-semibold">📦 Mode de Livraison</p>
+                                <p class="text-white font-semibold text-sm">${order.delivery_method === 'pickup' ? '🏪 Enlèvement' : '🚚 Livraison'}</p>
+                            </div>
+                            <div class="bg-slate-700 rounded-lg p-4 border border-slate-600">
+                                <p class="text-gray-300 text-sm mb-1 font-semibold">💳 Référence Commande</p>
+                                <p class="text-white font-semibold text-sm">${order.order_id || order.payment_ref || 'Non spécifié'}</p>
+                            </div>
+                        </div>
+
+                        ${order.notes ? `<div class="bg-slate-700 rounded-lg p-4 border border-slate-600">
+                            <p class="text-gray-300 text-sm mb-2 font-semibold">📝 Notes</p>
+                            <p class="text-gray-400 text-sm">${order.notes}</p>
+                        </div>` : ''}
+
+                        <!-- Total & Action -->
+                        <div class="flex justify-between items-center pt-4 border-t border-slate-600">
+                            <div>
+                                <span class="text-gray-300 font-semibold">Montant total</span>
+                                <p class="text-2xl font-bold text-indigo-400">${order.total || '0'} $</p>
+                            </div>
+                            <button onclick="markAsReady(${index})" class="bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white px-6 py-2 rounded-lg font-semibold transition-all duration-200 transform hover:scale-105 active:scale-95 flex items-center gap-2">
+                                ✅ Prêt
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Charger les commandes au chargement de la page
+        window.addEventListener('load', loadOrders);
+        
+        // Rafraîchir les commandes tous les 5 secondes
+        setInterval(loadOrders, 5000);
+    </script>
+</body>
+</html>

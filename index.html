@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Login Staff — N42 Records</title>
+  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+  <style>
+    body {
+      background: url('https://i.imgur.com/5Fu5CTk.png') no-repeat center center fixed;
+      background-size: cover;
+    }
+    .bg-blur {
+      background: rgba(255,255,255,0.85);
+      backdrop-filter: blur(6px);
+    }
+  </style>
+</head>
+<body class="text-gray-900">
+  <div class="min-h-screen flex items-center justify-center p-6">
+    <div class="w-full max-w-md">
+      <div class="bg-blur p-6 rounded shadow">
+        <h1 class="text-2xl font-bold mb-4">Authentification — Staff</h1>
+        <p class="text-sm text-gray-600 mb-4">Connectez-vous avec votre numéro de badge et mot de passe.</p>
+        <div class="mb-3">
+          <label class="block text-sm">Numéro de badge</label>
+          <input id="badge" class="w-full border p-2 rounded">
+        </div>
+        <div class="mb-3">
+          <label class="block text-sm">Mot de passe</label>
+          <input id="pwd" type="password" class="w-full border p-2 rounded">
+        </div>
+        <div class="flex items-center justify-between">
+          <button id="loginBtn" class="bg-green-600 text-white px-4 py-2 rounded">Se connecter</button>
+          <a id="backBtn" href="index.html" class="text-sm text-gray-600">Retour au site</a>
+        </div>
+        <p class="text-xs text-gray-500 mt-3">Note: accès local côté staff.</p>
+      </div>
+
+      <!-- Liste d'essai supprimée pour confidentialité -->
+    </div>
+  </div>
+
+  <script>
+    // 10 paires badge / mot de passe aléatoires (exemples)
+    const CREDENTIALS = [
+      {badge: '100201', pass: 'mango7!A'},
+      {badge: '100345', pass: 'BlueDog#12'},
+      {badge: '100412', pass: 'sunny_9'},
+      {badge: '100523', pass: 'Jazz&88'},
+      {badge: '100634', pass: 'redfox2024'},
+      {badge: '100745', pass: 'Moon*426'},
+      {badge: '100856', pass: 'beatLA_5'},
+      {badge: '100967', pass: 'crate$11'},
+      {badge: '101078', pass: 'vinyl-77'},
+      {badge: 'Stanley Barkley', pass: 'iuyrez2145'},
+      {badge: '101189', pass: 'groove!9'}
+    ];
+
+
+
+    function findCred(badge, pass){
+      return CREDENTIALS.find(c => c.badge === badge && c.pass === pass);
+    }
+
+    document.getElementById('loginBtn').addEventListener('click', ()=>{
+      const badge = (document.getElementById('badge').value || '').trim();
+      const pass = (document.getElementById('pwd').value || '').trim();
+      if(!badge || !pass){ alert('Remplissez badge et mot de passe'); return; }
+      const ok = findCred(badge, pass);
+      if(ok){
+        // set session and redirect to staff dashboard
+        sessionStorage.setItem('adminAuth', JSON.stringify({user: badge, ts: Date.now(), via: 'badge'}));
+        window.location.href = 'staff_panel.html';
+      } else {
+        alert('Badge ou mot de passe incorrect');
+      }
+    });
+
+    // allow Enter key
+    document.getElementById('pwd').addEventListener('keydown', (e)=>{ if(e.key==='Enter') document.getElementById('loginBtn').click(); });
+    document.getElementById('badge').addEventListener('keydown', (e)=>{ if(e.key==='Enter') document.getElementById('pwd').focus(); });
+  </script>
+</body>
+</html>
